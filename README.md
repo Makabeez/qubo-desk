@@ -243,6 +243,15 @@ pm2 start ecosystem.config.js && pm2 save
 python -m qubodesk book 0 job.json && python -m qubodesk.exec book.json            # dry run
 ```
 
+### After a testnet reset
+
+QMS wipes the chain at each new testnet (next: early Dec 2026, same chain id). One command rebuilds the whole demo on the fresh chain: preflight (balances, reset detected), deploy + verify, post `examples/job-1.json`, run both solver wallets, wait out the windows, settle, decode the book, and print the README table with the new tx links.
+
+```bash
+# fund client + solver wallets from the faucet first (balances reset to 0), then:
+./scripts/redeploy.sh              # FEE=0.2 for a cheaper job, SKIP_SOLVERS=1 to run bots yourself
+```
+
 ### Independent solver wallets
 
 A client paying itself proves the plumbing, not the market. Create burner solver wallets funded from the main `.env` wallet. Each key goes to its own `.env.<name>` file (mode 600, gitignored) and is never printed:
