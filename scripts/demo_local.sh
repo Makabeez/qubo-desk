@@ -17,7 +17,7 @@ anvil --block-time 1 --silent & ANVIL=$!
 trap 'kill $ANVIL 2>/dev/null || true' EXIT
 sleep 2
 
-export QMS_RPC=http://127.0.0.1:8545 CONFIRMATIONS=1
+export QMS_RPC=http://127.0.0.1:8545 CONFIRMATIONS=1 FINALITY=depth
 MARKET=$(forge create src/QuboMarket.sol:QuboMarket --rpc-url $QMS_RPC --private-key $CLIENT_PK --broadcast \
   | awk '/Deployed to/{print $3}')
 export MARKET_ADDRESS=$MARKET

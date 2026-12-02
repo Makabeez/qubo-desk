@@ -42,7 +42,7 @@ The winning book is identical to Testnet 1's job 1 (E −5519072, 10 short-perp 
 
 **What Testnet 2 changed for the client**
 - The public RPC is now run by dRPC's free plan, which rejects `eth_getLogs` ranges over 100 blocks. All log scans are chunked to 100 blocks (`Chain.chunked_logs`); before this, a solver offline for a few minutes or a `book` call on an older job would fail with HTTP 400.
-- Blocks target 10 s and `finalized` now returns a real finalized block (about 20 s). QuboDesk still waits on `CONFIRMATIONS` and will move to the `finalized` tag next.
+- Blocks target 10 s and `finalized` now returns a real finalized block (about 20 s). QuboDesk now acts only on the `finalized` block (`FINALITY=tag`, default); `FINALITY=depth` with `CONFIRMATIONS` is the fallback for local chains.
 
 ### Testnet 1 (archived, chain reset)
 

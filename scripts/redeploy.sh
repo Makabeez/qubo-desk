@@ -90,7 +90,7 @@ while True:
     left = j["revealEnd"] - head
     best = "-" if int(j["bestSolver"], 16) == 0 else f"E={j['bestEnergy']}"
     print(f"  head #{head}, reveal ends #{j['revealEnd']} ({max(left,0)} blocks), best {best}", flush=True)
-    if head > j["revealEnd"] + c.confirmations: break
+    if c.safe_head() > j["revealEnd"]: break
     time.sleep(20)
 PY
 

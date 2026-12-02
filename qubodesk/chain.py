@@ -66,8 +66,10 @@ class Chain:
             raise MarketNotConfigured("MARKET_ADDRESS not set (run ./scripts/deploy_qms.sh first)")
         self.market = self.w3.eth.contract(address=Web3.to_checksum_address(addr), abi=ABI)
         self.deploy_block = int(os.environ.get("MARKET_DEPLOY_BLOCK", "0"))
-        # Act on confirmation depth for now (Testnet 2 `finalized` is real, ~20 s; QuboDesk has not switched yet)
+        # Finality: on QMS v1 (Testnet 2) the `finalized` tag is real explicit finality (~20 s). FINALITY=depth falls
+        # back to head - CONFIRMATIONS (local anvil, or any chain whose `finalized` tag is not meaningful).
         self.confirmations = int(os.environ.get("CONFIRMATIONS", "3"))
+        self.finality = os.environ.get("FINALITY", "tag").lower()
         pk = key or os.environ.get("PRIVATE_KEY")
         self.account = Account.from_key(pk) if pk else None
 
@@ -80,8 +82,17 @@ class Chain:
     def head(self) -> int:
         return self.w3.eth.block_number
 
-    def safe_head(self) -> int:
+    def depth_head(self) -> int:
         return max(0, self.head() - self.confirmations)
+
+    def safe_head(self) -> int:
+        """Highest block we treat as final: the `finalized` tag, or head - CONFIRMATIONS as fallback."""
+        if self.finality == "tag":
+            try:
+                return int(self.w3.eth.get_block("finalized")["number"])
+            except Exception:  # tag unsupported / node hiccup -> degrade to depth, never to head
+                pass
+        return self.depth_head()
 
     # ───────────────────────────────────────────── tx
     def send(self, fn, value: int = 0, gas_mult: float = 1.25) -> dict:
@@ -102,7 +113,7 @@ class Chain:
         return rcpt
 
     def wait_confirmations(self, rcpt: dict) -> None:
-        while self.head() - rcpt.blockNumber < self.confirmations:
+        while self.safe_head() < rcpt.blockNumber:
             time.sleep(2)
 
     # ───────────────────────────────────────────── reads
