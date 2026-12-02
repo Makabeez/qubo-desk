@@ -95,7 +95,37 @@ while True:
 PY
 
 echo "── 6/6 settle + book"
-SET=$("$PY" -m qubodesk settle "$JID"); echo "$SET"
+# Settling is tolerant on purpose: the public RPC load-balances over nodes that can lag a few blocks, and the solver
+# bots may settle first (anyone can). So: retry on NotSettleable, and if the job is already settled, report that tx.
+SET=$("$PY" - "$JID" <<'PY'
+import sys, time
+from qubodesk.chain import Chain
+jid = int(sys.argv[1]); c = Chain()
+
+def settled_tx():
+    after = c.job(jid)["revealEnd"] + 1  # a settle can only land after the reveal window
+    ev = c.chunked_logs(c.market.events.Settled(), after, c.head(), {"jobId": jid})
+    return ev[-1] if ev else None
+
+for attempt in range(12):
+    if c.job(jid)["settled"]:
+        ev = settled_tx()
+        print(f"job {jid} already settled (by a solver bot or an earlier try): winner {ev.args.winner if ev else '?'} E={ev.args.energy if ev else '?'}")
+        if ev: print(f"tx {c.tx_url(ev.transactionHash)}")
+        break
+    try:
+        rcpt = c.send(c.market.functions.settle(jid))
+        ev = c.market.events.Settled().process_receipt(rcpt)[0].args
+        print(f"job {jid} settled -> winner {ev.winner} E={ev.energy} payout {ev.payout}")
+        print(f"tx {c.tx_url(rcpt.transactionHash)}")
+        break
+    except Exception as e:  # NotSettleable (0xb2f71223) on a lagging node: wait and retry
+        print(f"  settle attempt {attempt + 1} failed ({str(e)[:60]}); head #{c.head()}, retrying in 15s", flush=True)
+        time.sleep(15)
+else:
+    sys.exit("could not settle after 12 tries")
+PY
+); echo "$SET"
 TX_SETTLE=$(echo "$SET" | sed -n 's#^tx .*/tx/\(0x[0-9a-fA-F]*\).*#\1#p')
 "$PY" -m qubodesk book "$JID" "$JOB" --out book-redeploy.json
 [ "${SKIP_SOLVERS:-0}" = "1" ] || pm2 stop qubodesk-solver-1 qubodesk-solver-2 >/dev/null 2>&1 || true

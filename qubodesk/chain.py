@@ -16,7 +16,8 @@ JOB_FIELDS = [c["name"] for c in next(f for f in ABI if f.get("name") == "getJob
 QMS_RPC = "https://rpc.testnet.qms.finance"
 QMS_CHAIN_ID = 19480
 EXPLORER = "https://testnet.qmsscan.io"
-LOG_CHUNK = 2000
+# The public RPC (dRPC free plan) rejects eth_getLogs ranges over 100 blocks ("code 35"), so every log scan is chunked.
+LOG_CHUNK = 100
 
 
 class MarketNotConfigured(SystemExit):
@@ -112,19 +113,24 @@ class Chain:
         h, blk = self.market.functions.commitments(job_id, who).call()
         return h, blk
 
-    def posted_events(self, from_block: int, to_block: int) -> list:
+    def chunked_logs(self, event, from_block: int, to_block: int, filters: dict | None = None) -> list:
+        """event.get_logs over [from_block, to_block] in LOG_CHUNK-sized windows (public RPC range limit)."""
         out = []
         start = max(from_block, self.deploy_block)
         while start <= to_block:
             end = min(start + LOG_CHUNK - 1, to_block)
-            out += self.market.events.JobPosted().get_logs(from_block=start, to_block=end)
+            kw = {"from_block": start, "to_block": end}
+            if filters:
+                kw["argument_filters"] = filters
+            out += event.get_logs(**kw)
             start = end + 1
         return out
 
+    def posted_events(self, from_block: int, to_block: int) -> list:
+        return self.chunked_logs(self.market.events.JobPosted(), from_block, to_block)
+
     def posted_event(self, job_id: int):
-        logs = self.market.events.JobPosted().get_logs(
-            from_block=self.deploy_block, to_block="latest", argument_filters={"jobId": job_id}
-        )
+        logs = self.chunked_logs(self.market.events.JobPosted(), self.deploy_block, self.head(), {"jobId": job_id})
         if not logs:
             raise SystemExit(f"JobPosted for job {job_id} not found (set MARKET_DEPLOY_BLOCK?)")
         return logs[0]
