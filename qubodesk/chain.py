@@ -66,7 +66,7 @@ class Chain:
             raise MarketNotConfigured("MARKET_ADDRESS not set (run ./scripts/deploy_qms.sh first)")
         self.market = self.w3.eth.contract(address=Web3.to_checksum_address(addr), abi=ABI)
         self.deploy_block = int(os.environ.get("MARKET_DEPLOY_BLOCK", "0"))
-        # QMS v0.1: `finalized` returns genesis → act on confirmation depth instead
+        # Act on confirmation depth for now (Testnet 2 `finalized` is real, ~20 s; QuboDesk has not switched yet)
         self.confirmations = int(os.environ.get("CONFIRMATIONS", "3"))
         pk = key or os.environ.get("PRIVATE_KEY")
         self.account = Account.from_key(pk) if pk else None

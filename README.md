@@ -4,8 +4,8 @@
 
 **A reference trading client for the QMS useful-work marketplace — post a portfolio problem, let PoUW solvers compete, verify the winner on-chain.**
 
-[![Contract](https://img.shields.io/badge/QMS_Testnet-contract_verified-6ee7f9?style=for-the-badge)](https://testnet.qmsscan.io/address/0x3865C6d9A678b74E7bBDA6d3Ad862B864C7eb0b9)
-[![Jobs](https://img.shields.io/badge/Jobs-3_settled_on--chain-7c6cf0?style=for-the-badge)](https://testnet.qmsscan.io/address/0x3865C6d9A678b74E7bBDA6d3Ad862B864C7eb0b9)
+[![Contract](https://img.shields.io/badge/QMS_Testnet-contract_verified-6ee7f9?style=for-the-badge)](https://testnet.qmsscan.io/address/0xC86ce1f0193942Bd32854077B2a58A1B03eD948C)
+[![Jobs](https://img.shields.io/badge/Jobs-4_settled_on--chain-7c6cf0?style=for-the-badge)](https://testnet.qmsscan.io/address/0xC86ce1f0193942Bd32854077B2a58A1B03eD948C)
 [![Built on QMS](https://img.shields.io/badge/Built_on-QMS_Network-7c6cf0?style=for-the-badge)](https://qms.finance)
 [![License](https://img.shields.io/badge/License-MIT-b9a7ff?style=for-the-badge)](LICENSE)
 
@@ -17,11 +17,40 @@
 
 </div>
 
-> QMS v0.1 mines blocks by solving *randomly generated* QUBO instances. The client-facing half of the design — clients posting real problems, locking a fee, getting ranked solutions back — is scheduled for QMS v2. QuboDesk builds that half today, from the client's side, for the persona the QMS docs name explicitly: *a trading firm using QUBO for portfolio optimization that needs the solver wired to wallets and exchanges.*
+> QMS v1 (Testnet 2) mines blocks by solving *randomly generated* QUBO instances. The client-facing half of the design — clients posting real problems, locking a fee, getting ranked solutions back — is scheduled for QMS v2. QuboDesk builds that half today, from the client's side, for the persona the QMS docs name explicitly: *a trading firm using QUBO for portfolio optimization that needs the solver wired to wallets and exchanges.*
 
 ## Live on QMS testnet
 
-`QuboMarket` is deployed and source-verified at [`0x3865C6d9A678b74E7bBDA6d3Ad862B864C7eb0b9`](https://testnet.qmsscan.io/address/0x3865C6d9A678b74E7bBDA6d3Ad862B864C7eb0b9) (chain 19480, block 52068).
+### Testnet 2 (current)
+
+QMS Testnet 2 started from a fresh chain state (same chain id 19480, same RPC and explorer). `QuboMarket` was redeployed unchanged and source-verified at [`0xC86ce1f0193942Bd32854077B2a58A1B03eD948C`](https://testnet.qmsscan.io/address/0xC86ce1f0193942Bd32854077B2a58A1B03eD948C) (block 20180). The post-reset rebuild is scripted (`./scripts/redeploy.sh`, see below), and the same three wallets run it: one client and two independent solvers.
+
+**Job 0 on Testnet 2: the Testnet 1 job 1 instance, re-run.** Same instance (`examples/job-1.json`: top-48 Hyperliquid perps, pick 10 legs), 1 QMS fee, paid only for strictly beating greedy (greedy E −5509963). Solver2 committed first; solver1 had the bigger compute budget (25 s vs 6 s) and found the better answer, so it took the job. Solver1's bot also settled the job, since anyone may call `settle`.
+
+| Step | Who | Block | Tx | What happened |
+|---|---|---|---|---|
+| Deploy | client | 20180 | [`0xa4642825732d45899091b6a1e086d6fd2575f1673135b9d55ce62d8100808e9a`](https://testnet.qmsscan.io/tx/0xa4642825732d45899091b6a1e086d6fd2575f1673135b9d55ce62d8100808e9a) | `QuboMarket`, verified on Blockscout |
+| Post | client | 20183 | [`0x6563fc3f4360b760367a06cfbb1203d03b7d3a60639b4be4a4362eecf7c32e4d`](https://testnet.qmsscan.io/tx/0x6563fc3f4360b760367a06cfbb1203d03b7d3a60639b4be4a4362eecf7c32e4d) | 1 QMS locked, accept bar E ≤ −5509964 |
+| Commit | solver2 | 20190 | [`0xe8c14eefee2309460d52785ccdd06912768feac9153d0b44070a40ad4bcce56e`](https://testnet.qmsscan.io/tx/0xe8c14eefee2309460d52785ccdd06912768feac9153d0b44070a40ad4bcce56e) | hash of its answer, first in the queue |
+| Commit | solver1 | 20192 | [`0x6ed3dbfb2641904ba67f43cc309db258a7abe0b0440130a995dcbc3bae4c7cf6`](https://testnet.qmsscan.io/tx/0x6ed3dbfb2641904ba67f43cc309db258a7abe0b0440130a995dcbc3bae4c7cf6) | two blocks later |
+| Reveal | solver2 | 20225 | [`0xa37f41f24beb9d62de559fd2fce0cec334c3e5ed07e6c6268ce8b669be9c0a29`](https://testnet.qmsscan.io/tx/0xa37f41f24beb9d62de559fd2fce0cec334c3e5ed07e6c6268ce8b669be9c0a29) | E −5519055 |
+| Reveal | solver1 | 20225 | [`0x87275aabdff3c5c73273473ba28fe6a0ea954c98a4857f822d6f532624b30c9b`](https://testnet.qmsscan.io/tx/0x87275aabdff3c5c73273473ba28fe6a0ea954c98a4857f822d6f532624b30c9b) | E −5519072, **strictly lower** → best |
+| Settle | solver1 (bot) | 20256 | [`0xab058ca2cea1d9f94a16ac3fd91c3c9cfee292a5c607d741016ad6d51eb14560`](https://testnet.qmsscan.io/tx/0xab058ca2cea1d9f94a16ac3fd91c3c9cfee292a5c607d741016ad6d51eb14560) | 1 QMS credited to solver1 |
+| Withdraw | solver1 | 20257 | [`0x82d88f5ffc3ba33aa2fc4464da775d22709d41f9495c8c43aaf0c8a29cb0d1b5`](https://testnet.qmsscan.io/tx/0x82d88f5ffc3ba33aa2fc4464da775d22709d41f9495c8c43aaf0c8a29cb0d1b5) | pull payment |
+
+The winning book is identical to Testnet 1's job 1 (E −5519072, 10 short-perp legs, 221.4 % APR carry, carry/√risk 3.71 against 1.01 for greedy), so the result reproduces across chains. Both solvers and the client are burners run by the author, so this is a reproduction run and not a demand signal.
+
+**What Testnet 2 changed for the client**
+- The public RPC is now run by dRPC's free plan, which rejects `eth_getLogs` ranges over 100 blocks. All log scans are chunked to 100 blocks (`Chain.chunked_logs`); before this, a solver offline for a few minutes or a `book` call on an older job would fail with HTTP 400.
+- Blocks target 10 s and `finalized` now returns a real finalized block (about 20 s). QuboDesk still waits on `CONFIRMATIONS` and will move to the `finalized` tag next.
+
+### Testnet 1 (archived, chain reset)
+
+The history below is from the first public testnet, whose state was wiped when Testnet 2 started. The addresses and tx links here no longer resolve on the live explorer; they are kept as the record of the first three jobs.
+
+`QuboMarket` was deployed and source-verified at `0x3865C6d9A678b74E7bBDA6d3Ad862B864C7eb0b9` (chain 19480, block 52068).
+
+
 
 **Job 1: two independent solvers compete.** The instance is the top-48 Hyperliquid perps, pick 10 legs, 1 QMS fee, paid only for strictly beating greedy. The client and both solvers are three different wallets. The solvers run different compute budgets: 25 s for solver1, 6 s for solver2.
 
@@ -189,7 +218,7 @@ function energy(bytes calldata q, uint256 x) public pure returns (int256 e) {
 
 **Gas:** job 0's reveal (n=32, 528 terms) is in the table above; a dense n=64 instance (2,080 terms, 12.5 KB) costs ~267k gas of execution to reveal, plus calldata.
 
-**QMS v0.1 specifics handled:** windows are in **blocks** (PoUW block times are probabilistic, 10 s target); nothing uses `PREVRANDAO` (it returns 0); the bot acts on **confirmation depth** because `finalized` returns genesis until the finality layer ships.
+**QMS specifics handled:** windows are in **blocks** (PoUW block times are probabilistic, 10 s target); nothing uses `PREVRANDAO` (it returns 0); log scans are chunked to 100 blocks (public RPC limit); the bot still acts on **confirmation depth**. Testnet 2 added real finality (the `finalized` tag, about 20 s), so switching to it is the next change.
 
 ## Encoder math
 
