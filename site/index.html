@@ -170,7 +170,10 @@ python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 cp .env.example .env            # add a burner PRIVATE_KEY, MARKET_ADDRESS (above), MARKET_DEPLOY_BLOCK=20180
 python -m qubodesk jobs         # list jobs on the market
 python -m qubodesk post examples/job-1.json --fee 0.01
-python -m qubodesk book 0 examples/job-1.json   # decode the winner into legs</pre>
+python -m qubodesk book 0 examples/job-1.json   # decode the winner into legs
+
+# solver: compete on the open job (commit window ends ~Dec 11, 13:00 UTC)
+python -m qubodesk.bot --state my-state.json --max-solve 60</pre>
 </div></section>
 
 <section id="links"><div class="wrap">

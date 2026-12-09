@@ -253,6 +253,22 @@ python -m qubodesk solve job.json --exact            # brute-force check for n â
 python -m qubodesk encode --source hl --n 32 --k 8 --days 14 --out job.json   # live Hyperliquid funding
 ```
 
+## Solve an open job (no deploy needed)
+
+Job #1 on Testnet 2 is open: same 48-variable instance as job 0, 1 QMS fee, paid only if you beat the greedy baseline and every other solver. Commit window ends at block #97909 (about Dec 11, 13:00 UTC), reveal window at #102229.
+
+```bash
+git clone https://github.com/Makabeez/qubo-desk && cd qubo-desk
+python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+cp .env.example .env     # set PRIVATE_KEY (burner), MARKET_ADDRESS=0xC86ce1f0193942Bd32854077B2a58A1B03eD948C, MARKET_DEPLOY_BLOCK=20180
+                         # fund the burner at https://faucet.testnet.qms.finance
+python -m qubodesk jobs                                   # job 1 should show as `commit`
+(cd solver && cargo build --release)                      # optional: Rust annealer, much faster than the numpy fallback
+python -m qubodesk.bot --state my-state.json --max-solve 60   # commits, then reveals only if it would win
+```
+
+The bot reads the instance from the chain, commits a hash of your answer, and reveals after the commit window closes. Lowest energy wins; an exact tie goes to the earlier commit. After `revealEnd`, anyone can call `settle`, and the winner calls `withdraw`.
+
 ## Deployment (QMS testnet)
 
 ```bash
