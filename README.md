@@ -4,6 +4,7 @@
 
 **A reference trading client for the QMS useful-work marketplace — post a portfolio problem, let PoUW solvers compete, verify the winner on-chain.**
 
+[![Live](https://img.shields.io/badge/Live_site-qubo--desk--site.vercel.app-6ee7f9?style=for-the-badge)](https://qubo-desk-site.vercel.app)
 [![Contract](https://img.shields.io/badge/QMS_Testnet-contract_verified-6ee7f9?style=for-the-badge)](https://testnet.qmsscan.io/address/0xC86ce1f0193942Bd32854077B2a58A1B03eD948C)
 [![Jobs](https://img.shields.io/badge/Jobs-4_settled_on--chain-7c6cf0?style=for-the-badge)](https://testnet.qmsscan.io/address/0xC86ce1f0193942Bd32854077B2a58A1B03eD948C)
 [![Built on QMS](https://img.shields.io/badge/Built_on-QMS_Network-7c6cf0?style=for-the-badge)](https://qms.finance)
