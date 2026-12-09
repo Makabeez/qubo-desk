@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuboDesk — a client-side QUBO job market on QMS</title>
+<meta name="description" content="QuboDesk is a trustless commit/reveal market for QUBO optimization jobs on QMS Network. Post a portfolio problem, let solvers compete, verify the winner on-chain.">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="QuboDesk — QUBO job market on QMS">
+<meta property="og:description" content="Post an optimization job, solvers commit and reveal on-chain, the best energy wins the fee. Live on QMS Testnet 2.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230c091a'/%3E%3Crect x='7' y='7' width='8' height='8' rx='2' fill='%237c6cf0'/%3E%3Crect x='17' y='7' width='8' height='8' rx='2' fill='%232a2150'/%3E%3Crect x='7' y='17' width='8' height='8' rx='2' fill='%232a2150'/%3E%3Crect x='17' y='17' width='8' height='8' rx='2' fill='%236ee7f9'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0c091a; --bg2:#14102a; --card:#171232; --line:#2a2150; --ink:#ece8ff; --dim:#a79fd6; --mute:#7d74b0;
+  --violet:#7c6cf0; --lilac:#b9a7ff; --cyan:#6ee7f9; --ok:#6ee7b7; --warn:#fcd34d;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--cyan);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+header.top{position:sticky;top:0;z-index:5;background:rgba(12,9,26,.88);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;height:56px}
+.brand{font:700 18px var(--mono);letter-spacing:.2px;background:linear-gradient(90deg,var(--lilac),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+nav a{font:13px var(--mono);color:var(--dim);margin-left:18px}
+nav a:hover{color:var(--ink);text-decoration:none}
+.hero{padding:72px 0 40px;background:radial-gradient(800px 320px at 80% -10%,#2a1f5c55,transparent),var(--bg)}
+.pill{display:inline-block;font:12px var(--mono);color:var(--cyan);border:1px solid #2b4f68;background:#0f2433;border-radius:99px;padding:4px 12px;margin-bottom:20px}
+h1{font:700 clamp(32px,6vw,56px)/1.08 var(--mono);margin:0 0 18px;letter-spacing:-1px}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--lilac),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:clamp(17px,2.4vw,20px);color:var(--dim);max-width:720px;margin:0 0 28px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-block;font:600 14px var(--mono);padding:11px 18px;border-radius:10px;border:1px solid var(--violet);color:var(--ink);background:var(--violet)}
+.btn:hover{text-decoration:none;filter:brightness(1.12)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--lilac)}
+.btn.ghost:hover{border-color:var(--violet)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:44px 0 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.stat .k{font:11px var(--mono);color:var(--mute);text-transform:uppercase;letter-spacing:.8px}
+.stat .v{font:700 22px var(--mono);margin-top:4px}
+.stat .v small{font:12px var(--mono);color:var(--mute);font-weight:400}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mute);margin-right:6px;vertical-align:middle}
+.dot.live{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+section{padding:56px 0;border-top:1px solid var(--line)}
+h2{font:700 26px var(--mono);margin:0 0 8px;letter-spacing:-.4px}
+.sub{color:var(--dim);margin:0 0 28px;max-width:720px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;counter-reset:s}
+.step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;counter-increment:s}
+.step::before{content:counter(s);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:#2a2150;color:var(--cyan);font:700 14px var(--mono);margin-bottom:10px}
+.step h3{margin:0 0 6px;font:700 15px var(--mono)}
+.step p{margin:0;color:var(--dim);font-size:14.5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+.panel h3{margin:0 0 10px;font:700 15px var(--mono);color:var(--lilac)}
+.panel ul{margin:0;padding-left:18px;color:var(--dim)}
+.panel li{margin:6px 0}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+table{width:100%;border-collapse:collapse;font:13px var(--mono);min-width:640px}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-weight:500;text-transform:uppercase;letter-spacing:.7px;font-size:11px}
+tr:last-child td{border-bottom:0}
+td.num{text-align:right}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;border:1px solid var(--line);color:var(--dim)}
+.tag.ok{color:var(--ok);border-color:#1f5a47;background:#0e2a22}
+.tag.warn{color:var(--warn);border-color:#6b5a1d;background:#2a2410}
+.tag.cyan{color:var(--cyan);border-color:#2b4f68;background:#0f2433}
+.note{font-size:13.5px;color:var(--mute);margin-top:14px}
+.hl{color:var(--cyan);font-weight:600}
+.cmp td:first-child{font-family:var(--sans);color:var(--ink)}
+code{font:13px var(--mono);background:#1c1638;border:1px solid var(--line);border-radius:6px;padding:2px 6px;color:var(--lilac)}
+pre{margin:0;overflow-x:auto;background:#100c24;border:1px solid var(--line);border-radius:12px;padding:16px;font:13px/1.55 var(--mono);color:var(--lilac)}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.links a{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;color:var(--ink)}
+.links a:hover{border-color:var(--violet);text-decoration:none}
+.links b{display:block;font:700 14px var(--mono);color:var(--lilac)}
+.links span{font-size:13px;color:var(--dim)}
+footer{border-top:1px solid var(--line);padding:28px 0 48px;color:var(--mute);font-size:13px}
+.empty{padding:22px;color:var(--dim)}
+@media(max-width:820px){.stats,.steps{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
+@media(max-width:480px){.stats,.steps{grid-template-columns:1fr}nav a:nth-child(n+3){display:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#top">QuboDesk</a>
+  <nav><a href="#live">Live market</a><a href="#how">How it works</a><a href="#results">Results</a><a href="#status">Status</a><a href="https://github.com/Makabeez/qubo-desk">GitHub</a></nav>
+</div></header>
+
+<main id="top">
+<div class="hero"><div class="wrap">
+  <span class="pill">QMS Testnet 2 · chain 19480</span>
+  <h1>Post a portfolio problem.<br><em>Let solvers compete.</em></h1>
+  <p class="lead">QuboDesk is a trustless job market for QUBO optimization on QMS. A client locks a fee, independent solvers commit and reveal answers, and the contract re-computes every score on-chain. The lowest energy wins.</p>
+  <div class="cta">
+    <a class="btn" href="#live">See the live market</a>
+    <a class="btn ghost" href="https://github.com/Makabeez/qubo-desk">Read the code</a>
+    <a class="btn ghost" id="mkt-link" href="https://testnet.qmsscan.io/address/0xC86ce1f0193942Bd32854077B2a58A1B03eD948C">Verified contract</a>
+  </div>
+  <div class="stats" aria-live="polite">
+    <div class="stat"><div class="k">Head block</div><div class="v" id="s-head">…</div></div>
+    <div class="stat"><div class="k">Finalized</div><div class="v" id="s-fin">…</div></div>
+    <div class="stat"><div class="k">Jobs on market</div><div class="v" id="s-jobs">…</div></div>
+    <div class="stat"><div class="k">Settled</div><div class="v" id="s-settled">…</div></div>
+  </div>
+</div></div>
+
+<section id="live"><div class="wrap">
+  <h2><span class="dot" id="live-dot"></span>Live market</h2>
+  <p class="sub">Read straight from QMS Testnet 2: the node for chain height, the explorer API for the contract's decoded events. Nothing here is hard-coded.</p>
+  <div class="tablewrap"><table id="jobs">
+    <thead><tr><th>Job</th><th class="num">Variables</th><th class="num">Fee (QMS)</th><th>Phase</th><th class="num">Commits</th><th class="num">Best energy</th><th>Winner</th><th>Tx</th></tr></thead>
+    <tbody><tr><td colspan="8" class="empty">Loading the market…</td></tr></tbody>
+  </table></div>
+  <p class="note">Contract <a href="https://testnet.qmsscan.io/address/0xC86ce1f0193942Bd32854077B2a58A1B03eD948C"><code>0xC86ce1f0…D948C</code></a>, source-verified on the explorer. Lower energy is better.</p>
+</div></section>
+
+<section id="how"><div class="wrap">
+  <h2>How it works</h2>
+  <p class="sub">The contract never trusts a solver's claimed score. It recomputes <code>E(x) = xᵀQx</code> from the job's hash-committed bytes, so verification is the consensus rule, not an oracle.</p>
+  <div class="steps">
+    <div class="step"><h3>Encode</h3><p>The client turns a real problem into a QUBO. Example: pick k funding-rate basis legs out of N perps, maximizing carry and penalizing legs that swing together.</p></div>
+    <div class="step"><h3>Post</h3><p>The job is posted on-chain with the matrix, a commit and reveal window, an acceptance bar, and the fee locked in escrow.</p></div>
+    <div class="step"><h3>Commit and reveal</h3><p>Solvers commit a hash of their answer, then reveal it. The contract recomputes the energy. A strictly better answer always wins; commit order only breaks exact ties.</p></div>
+    <div class="step"><h3>Settle</h3><p>After the window, anyone can call settle. The winner is credited by pull payment, and the winning bitstring decodes straight back into the client's book.</p></div>
+  </div>
+</div></section>
+
+<section id="results"><div class="wrap">
+  <h2>What the market found</h2>
+  <p class="sub">Job instance: top-48 Hyperliquid perps, choose 10 legs. The same instance was solved on Testnet 1 and again on Testnet 2 after the chain reset, and the winner is identical (E = −5,519,072).</p>
+  <div class="tablewrap"><table class="cmp">
+    <thead><tr><th>Book</th><th class="num">Carry (APR)</th><th class="num">Risk</th><th class="num">Carry / √risk</th></tr></thead>
+    <tbody>
+      <tr><td>Greedy top-10 by carry</td><td class="num">417.2 %</td><td class="num">17.08</td><td class="num">1.01</td></tr>
+      <tr><td><span class="hl">QuboDesk winner (on-chain)</span></td><td class="num">221.4 %</td><td class="num">0.356</td><td class="num hl">3.71</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Greedy chased one funding spike, so most of its headline carry sat in a single unstable leg. The market's answer keeps about half the carry with roughly 2 % of the carry variance. Figures are from the project README and reproducible with <code>python -m qubodesk book</code> (the command decodes only if the job file matches the bytes posted on-chain).</p>
+</div></section>
+
+<section id="status"><div class="wrap">
+  <h2>Where it stands, honestly</h2>
+  <p class="sub">This is a testnet project by a solo developer. Here is what is real and what is not.</p>
+  <div class="two">
+    <div class="panel"><h3>Working today</h3><ul>
+      <li>Market contract deployed and verified on Testnet 2</li>
+      <li>Client CLI, solver bot (Rust solver + Python), on-chain verification</li>
+      <li>Acts only on the <code>finalized</code> block, with a depth fallback</li>
+      <li>One-command rebuild after a chain reset (<code>scripts/redeploy.sh</code>)</li>
+      <li>Open source, MIT, tests and CI</li>
+    </ul></div>
+    <div class="panel"><h3>Not claimed</h3><ul>
+      <li>Every Testnet 2 job so far was posted and solved by the author's own burner wallets: a reproduction, not demand</li>
+      <li>One outside wallet posted a job on Testnet 1; none yet on Testnet 2</li>
+      <li>No revenue. The fee goes entirely to the winning solver</li>
+      <li>QMS v1 mines randomly generated QUBOs; client-posted jobs are the v2 design this client builds toward</li>
+    </ul></div>
+  </div>
+</div></section>
+
+<section id="try"><div class="wrap">
+  <h2>Try it</h2>
+  <p class="sub">You need Python 3, a burner key and a little testnet QMS from the <a href="https://faucet.testnet.qms.finance">faucet</a>.</p>
+<pre>git clone https://github.com/Makabeez/qubo-desk && cd qubo-desk
+python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+cp .env.example .env            # add a burner PRIVATE_KEY, MARKET_ADDRESS (above), MARKET_DEPLOY_BLOCK=20180
+python -m qubodesk jobs         # list jobs on the market
+python -m qubodesk post examples/job-1.json --fee 0.01
+python -m qubodesk book 0 examples/job-1.json   # decode the winner into legs</pre>
+</div></section>
+
+<section id="links"><div class="wrap">
+  <h2>Links</h2>
+  <div class="links">
+    <a href="https://github.com/Makabeez/qubo-desk"><b>GitHub</b><span>Source, README, tests</span></a>
+    <a href="https://testnet.qmsscan.io/address/0xC86ce1f0193942Bd32854077B2a58A1B03eD948C"><b>Market contract</b><span>Verified on the QMS explorer</span></a>
+    <a href="https://qms.finance"><b>QMS Network</b><span>The post-quantum, useful-work L1</span></a>
+    <a href="https://x.com/GeiserJoe2"><b>Author on X</b><span>@GeiserJoe2</span></a>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">QuboDesk is an independent open-source project built on QMS Network testnet. It is not affiliated with or endorsed by QMS. Testnet tokens have no value. Not financial advice.</div></footer>
+
+<script>
+(function(){
+  "use strict";
+  var RPC = "https://rpc.testnet.qms.finance";
+  var API = "https://testnet.qmsscan.io/api/v2";
+  var EXP = "https://testnet.qmsscan.io";
+  var MARKET = "0xC86ce1f0193942Bd32854077B2a58A1B03eD948C";
+  var $ = function(id){ return document.getElementById(id); };
+  var head = 0;
+
+  function rpc(method, params){
+    return fetch(RPC, {method:"POST", headers:{"content-type":"application/json"},
+      body: JSON.stringify({jsonrpc:"2.0", id:1, method:method, params:params})})
+      .then(function(r){ return r.json(); })
+      .then(function(j){ if(j.error) throw new Error(j.error.message); return j.result; });
+  }
+  function fmt(n){ return Number(n).toLocaleString("en-US"); }
+  function short(a){ return a ? a.slice(0,6) + "…" + a.slice(-4) : "—"; }
+  function qms(wei){
+    var w = BigInt(wei), base = 10n ** 18n, whole = w / base, frac = (w % base).toString().padStart(18,"0").replace(/0+$/,"");
+    return frac ? whole + "." + frac.slice(0,5) : whole.toString();
+  }
+  function el(tag, cls, text){ var e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
+  function link(href, text){ var a = el("a", null, text); a.href = href; a.rel = "noopener"; return a; }
+
+  function pollChain(){
+    Promise.all([rpc("eth_blockNumber", []), rpc("eth_getBlockByNumber", ["finalized", false])]).then(function(r){
+      head = parseInt(r[0], 16);
+      var fin = parseInt(r[1].number, 16);
+      $("s-head").textContent = fmt(head);
+      var v = $("s-fin"); v.textContent = fmt(fin + 0); v.appendChild(el("small", null, "  −" + (head - fin)));
+      $("live-dot").className = "dot live";
+    }).catch(function(){ $("live-dot").className = "dot"; });
+  }
+
+  function fetchLogs(){
+    var items = [], url = API + "/addresses/" + MARKET + "/logs", pages = 0;
+    function next(u){
+      return fetch(u).then(function(r){ return r.json(); }).then(function(d){
+        items = items.concat(d.items || []);
+        pages++;
+        var p = d.next_page_params;
+        if(p && pages < 15){
+          var q = Object.keys(p).map(function(k){ return encodeURIComponent(k) + "=" + encodeURIComponent(p[k]); }).join("&");
+          return next(url + "?" + q);
+        }
+        return items;
+      });
+    }
+    return next(url);
+  }
+
+  function param(item, name){
+    var ps = (item.decoded && item.decoded.parameters) || [];
+    for(var i = 0; i < ps.length; i++){ if(ps[i].name === name) return ps[i].value; }
+    return null;
+  }
+  function eventName(item){
+    var c = item.decoded && item.decoded.method_call;
+    return c ? c.split("(")[0] : "";
+  }
+
+  function render(items){
+    var jobs = {};
+    items.forEach(function(it){
+      var ev = eventName(it); var id = param(it, "jobId");
+      if(id == null) return;
+      var j = jobs[id] || (jobs[id] = {id:id, commits:0, reveals:[], tx:{}});
+      if(ev === "JobPosted"){ j.posted = it; j.tx.post = it.transaction_hash; }
+      else if(ev === "Committed"){ j.commits++; }
+      else if(ev === "Revealed"){ j.reveals.push(it); }
+      else if(ev === "Settled"){ j.settled = it; j.tx.settle = it.transaction_hash; }
+    });
+    var list = Object.keys(jobs).map(function(k){ return jobs[k]; }).filter(function(j){ return j.posted; })
+      .sort(function(a,b){ return Number(a.id) - Number(b.id); });
+    var settled = list.filter(function(j){ return j.settled; }).length;
+    $("s-jobs").textContent = list.length;
+    $("s-settled").textContent = settled;
+
+    var tb = document.querySelector("#jobs tbody");
+    tb.textContent = "";
+    if(!list.length){
+      var tr0 = el("tr"); var td0 = el("td", "empty", "No jobs on this market yet. Post one with the CLI below."); td0.colSpan = 8; tr0.appendChild(td0); tb.appendChild(tr0); return;
+    }
+    list.forEach(function(j){
+      var p = j.posted, tr = el("tr");
+      var best = null;
+      j.reveals.forEach(function(r){ var e = BigInt(param(r, "energy")); if(best === null || e < best) best = e; });
+      var phase, cls;
+      if(j.settled){ phase = "Settled"; cls = "ok"; }
+      else if(head && head > Number(param(p, "revealEnd"))){ phase = "Ready to settle"; cls = "warn"; }
+      else if(head && head > Number(param(p, "commitEnd"))){ phase = "Reveal"; cls = "cyan"; }
+      else { phase = "Commit"; cls = "cyan"; }
+      tr.appendChild(el("td", null, "#" + j.id));
+      tr.appendChild(el("td", "num", param(p, "n")));
+      tr.appendChild(el("td", "num", qms(param(p, "fee"))));
+      var tdp = el("td"); tdp.appendChild(el("span", "tag " + cls, phase)); tr.appendChild(tdp);
+      tr.appendChild(el("td", "num", String(j.commits)));
+      var be = j.settled ? param(j.settled, "energy") : (best === null ? null : best.toString());
+      tr.appendChild(el("td", "num", be === null ? "—" : fmt(be)));
+      var tdw = el("td"); var w = j.settled ? param(j.settled, "winner") : null;
+      if(w) tdw.appendChild(link(EXP + "/address/" + w, short(w))); else tdw.textContent = "—";
+      tr.appendChild(tdw);
+      var tdt = el("td");
+      if(j.tx.post){ tdt.appendChild(link(EXP + "/tx/" + j.tx.post, "post")); }
+      if(j.tx.settle){ tdt.appendChild(document.createTextNode(" · ")); tdt.appendChild(link(EXP + "/tx/" + j.tx.settle, "settle")); }
+      tr.appendChild(tdt);
+      tb.appendChild(tr);
+    });
+  }
+
+  function pollJobs(){
+    fetchLogs().then(render).catch(function(){
+      var tb = document.querySelector("#jobs tbody"); tb.textContent = "";
+      var tr = el("tr"); var td = el("td", "empty");
+      td.colSpan = 8; td.appendChild(document.createTextNode("Could not reach the explorer API right now. See the contract on "));
+      td.appendChild(link(EXP + "/address/" + MARKET, "the explorer")); td.appendChild(document.createTextNode("."));
+      tr.appendChild(td); tb.appendChild(tr);
+    });
+  }
+
+  pollChain(); pollJobs();
+  setInterval(pollChain, 15000);
+  setInterval(pollJobs, 60000);
+})();
+</script>
+</body>
+</html>
